@@ -5,525 +5,231 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>九宮格井字遊戲</title>
   <style>
-    :root {
-      --bg-top: #f8fafc;
-      --bg-bottom: #e2e8f0;
-      --card-bg: rgba(255, 255, 255, 0.92);
-      --text-main: #0f172a;
-      --text-muted: #64748b;
-      --border-color: #e2e8f0;
-      --x-color: #2563eb;
-      --x-soft: rgba(37, 99, 235, 0.12);
-      --o-color: #e11d48;
-      --o-soft: rgba(225, 29, 72, 0.12);
-      --win-color: #10b981;
-      --shadow: 0 20px 45px -15px rgba(15, 23, 42, 0.14);
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-tap-highlight-color: transparent;
-    }
-
     body {
+      margin: 0;
       min-height: 100vh;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
-      background: linear-gradient(160deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
-      color: var(--text-main);
       display: flex;
       align-items: center;
       justify-content: center;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+
+    .box {
+      width: 340px;
+      background: #ffffff;
+      border-radius: 20px;
       padding: 20px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
     }
 
-    .app {
-      width: 100%;
-      max-width: 460px;
-      background: var(--card-bg);
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.8);
-      border-radius: 28px;
-      padding: 24px;
-      box-shadow: var(--shadow);
+    h1 {
+      margin: 0 0 12px;
+      font-size: 1.35rem;
+      text-align: center;
     }
 
-    .header {
+    .top-bar {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 18px;
+      gap: 8px;
+      margin-bottom: 12px;
     }
 
-    .title {
-      font-size: 1.5rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-    }
-
-    .sound-btn {
-      width: 42px;
-      height: 42px;
-      border-radius: 14px;
-      border: 1px solid var(--border-color);
-      background: #fff;
-      color: var(--text-main);
-      font-size: 1.15rem;
-      cursor: pointer;
-      display: grid;
-      place-items: center;
-      transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease;
-    }
-
-    .sound-btn:hover {
-      background: #f1f5f9;
-      transform: translateY(-1px);
-    }
-
-    .sound-btn:active {
-      transform: scale(0.96);
-    }
-
-    .controls {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-bottom: 18px;
-    }
-
-    .segmented {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      background: #f1f5f9;
-      padding: 4px;
-      border-radius: 16px;
-      gap: 4px;
-    }
-
-    .segmented.difficulty {
-      transition: opacity 0.2s ease, max-height 0.25s ease, margin 0.25s ease;
-      max-height: 60px;
-      overflow: hidden;
-    }
-
-    .segmented.difficulty.hidden {
-      opacity: 0;
-      max-height: 0;
-      pointer-events: none;
-    }
-
-    .seg-btn {
-      border: none;
-      background: transparent;
-      color: var(--text-muted);
-      font-size: 0.9rem;
+    .top-bar button {
+      flex: 1;
+      padding: 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      background: #f8fafc;
       font-weight: 700;
-      padding: 9px 12px;
-      border-radius: 12px;
       cursor: pointer;
-      transition: all 0.2s ease;
     }
 
-    .seg-btn.active {
-      background: #fff;
-      color: var(--text-main);
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    .top-bar button.active {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
     }
 
-    .scoreboard {
+    .status {
+      text-align: center;
+      font-weight: 700;
+      padding: 8px;
+      border-radius: 10px;
+      background: #e2e8f0;
+      margin-bottom: 14px;
+    }
+
+    .grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 10px;
-      margin-bottom: 16px;
-    }
-
-    .score-card {
-      background: #f8fafc;
-      border: 1px solid var(--border-color);
-      border-radius: 16px;
-      padding: 10px 8px;
-      text-align: center;
-      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .score-card.active-turn {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 18px -8px rgba(15, 23, 42, 0.16);
-    }
-
-    .score-card.x-card.active-turn {
-      border-color: var(--x-color);
-      background: var(--x-soft);
-    }
-
-    .score-card.o-card.active-turn {
-      border-color: var(--o-color);
-      background: var(--o-soft);
-    }
-
-    .score-label {
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: var(--text-muted);
-      margin-bottom: 2px;
-    }
-
-    .score-card.x-card .score-label {
-      color: var(--x-color);
-    }
-
-    .score-card.o-card .score-label {
-      color: var(--o-color);
-    }
-
-    .score-value {
-      font-size: 1.35rem;
-      font-weight: 800;
-    }
-
-    .status-banner {
-      text-align: center;
-      font-size: 1rem;
-      font-weight: 700;
-      padding: 10px 14px;
-      border-radius: 14px;
-      background: #f1f5f9;
-      color: var(--text-main);
-      margin-bottom: 18px;
-      transition: background-color 0.25s ease, color 0.25s ease;
-    }
-
-    .status-banner.win {
-      background: rgba(16, 185, 129, 0.14);
-      color: #047857;
-    }
-
-    .status-banner.draw {
-      background: rgba(100, 116, 139, 0.16);
-      color: #334155;
-    }
-
-    .board-wrapper {
-      position: relative;
       width: 100%;
       aspect-ratio: 1 / 1;
-      margin-bottom: 20px;
-    }
-
-    .board {
-      width: 100%;
-      height: 100%;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      grid-template-rows: repeat(3, 1fr);
-      gap: 12px;
+      margin-bottom: 14px;
     }
 
     .cell {
-      border: 2px solid var(--border-color);
-      border-radius: 22px;
-      background: #fff;
-      font-size: clamp(2.4rem, 9vw, 3.6rem);
-      font-weight: 900;
-      line-height: 1;
+      width: 100%;
+      height: 100%;
+      font-size: 2.4rem;
+      font-weight: 800;
+      border: 2px solid #cbd5e1;
+      border-radius: 14px;
+      background: #ffffff;
       cursor: pointer;
-      display: grid;
-      place-items: center;
-      transition: transform 0.16s ease, border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .cell:hover:not(:disabled) {
-      transform: translateY(-2px);
-      border-color: #cbd5e1;
       background: #f8fafc;
     }
 
-    .cell:active:not(:disabled) {
-      transform: scale(0.95);
-    }
-
-    .cell:disabled {
-      cursor: default;
-    }
-
     .cell.x {
-      color: var(--x-color);
-      background: var(--x-soft);
-      border-color: rgba(37, 99, 235, 0.35);
-      animation: popIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      color: #2563eb;
+      background: #eff6ff;
     }
 
     .cell.o {
-      color: var(--o-color);
-      background: var(--o-soft);
-      border-color: rgba(225, 29, 72, 0.35);
-      animation: popIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      color: #e11d48;
+      background: #fff1f2;
     }
 
-    .cell.winning {
-      border-color: var(--win-color);
-      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
-      animation: winPulse 0.6s ease;
-    }
-
-    @keyframes popIn {
-      0% {
-        opacity: 0;
-        transform: scale(0.45) rotate(-8deg);
-      }
-      100% {
-        opacity: 1;
-        transform: scale(1) rotate(0deg);
-      }
-    }
-
-    @keyframes winPulse {
-      0%, 100% {
-        transform: scale(1);
-      }
-      50% {
-        transform: scale(1.06);
-      }
-    }
-
-    .win-line-svg {
-      position: absolute;
-      inset: 0;
+    .reset-btn {
       width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 5;
-    }
-
-    .win-line {
-      stroke: var(--win-color);
-      stroke-width: 8;
-      stroke-linecap: round;
-      stroke-dasharray: 420;
-      stroke-dashoffset: 420;
-      opacity: 0;
-      filter: drop-shadow(0 3px 8px rgba(16, 185, 129, 0.45));
-    }
-
-    .win-line.show {
-      opacity: 1;
-      animation: drawLine 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-
-    @keyframes drawLine {
-      to {
-        stroke-dashoffset: 0;
-      }
-    }
-
-    .actions {
-      display: grid;
-      grid-template-columns: 1.4fr 1fr;
-      gap: 10px;
-    }
-
-    .btn {
+      padding: 11px;
       border: none;
-      border-radius: 16px;
-      padding: 13px 16px;
-      font-size: 0.96rem;
+      border-radius: 12px;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 1rem;
       font-weight: 700;
       cursor: pointer;
-      transition: transform 0.15s ease, background-color 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .btn:active {
-      transform: scale(0.97);
-    }
-
-    .btn-primary {
-      background: var(--text-main);
-      color: #fff;
-      box-shadow: 0 10px 20px -10px rgba(15, 23, 42, 0.55);
-    }
-
-    .btn-primary:hover {
-      background: #1e293b;
-      transform: translateY(-1px);
-    }
-
-    .btn-secondary {
-      background: #f1f5f9;
-      color: var(--text-main);
-      border: 1px solid var(--border-color);
-    }
-
-    .btn-secondary:hover {
-      background: #e2e8f0;
-      transform: translateY(-1px);
-    }
-
-    @media (max-width: 400px) {
-      .app {
-        padding: 18px;
-        border-radius: 22px;
-      }
-      .board {
-        gap: 9px;
-      }
-      .cell {
-        border-radius: 16px;
-      }
     }
   </style>
 </head>
 <body>
-  <main class="app">
-    <header class="header">
-      <h1 class="title">九宮格井字遊戲</h1>
-      <button id="soundToggle" class="sound-btn" type="button" aria-label="切換音效" title="切換音效">
-        🔊
-      </button>
-    </header>
+  <div class="box">
+    <h1>九宮格井字遊戲</h1>
 
-    <section class="controls" aria-label="遊戲設定">
-      <div class="segmented" role="group" aria-label="對戰模式">
-        <button id="modeAiBtn" class="seg-btn active" type="button" data-mode="ai">單人對戰 AI</button>
-        <button id="modePvpBtn" class="seg-btn" type="button" data-mode="pvp">雙人本機對戰</button>
-      </div>
-
-      <div id="difficultyGroup" class="segmented difficulty" role="group" aria-label="AI 難度">
-        <button class="seg-btn active" type="button" data-difficulty="normal">普通難度</button>
-        <button class="seg-btn" type="button" data-difficulty="hard">困難難度</button>
-      </div>
-    </section>
-
-    <section class="scoreboard" aria-label="記分板">
-      <div id="xCard" class="score-card x-card active-turn">
-        <div id="xLabel" class="score-label">玩家 (X)</div>
-        <div id="xScore" class="score-value">0</div>
-      </div>
-      <div class="score-card">
-        <div class="score-label">平手</div>
-        <div id="drawScore" class="score-value">0</div>
-      </div>
-      <div id="oCard" class="score-card o-card">
-        <div id="oLabel" class="score-label">AI (O)</div>
-        <div id="oScore" class="score-value">0</div>
-      </div>
-    </section>
-
-    <div id="statusBanner" class="status-banner" role="status" aria-live="polite">
-      輪到玩家 (X) 下棋
+    <div class="top-bar">
+      <button id="aiBtn" class="active" type="button">單人對 AI</button>
+      <button id="pvpBtn" type="button">雙人對戰</button>
     </div>
 
-    <div class="board-wrapper">
-      <div id="board" class="board" role="grid" aria-label="九宮格棋盤"></div>
-      <svg class="win-line-svg" viewBox="0 0 300 300" aria-hidden="true">
-        <line id="winLine" class="win-line" x1="0" y1="0" x2="0" y2="0" />
-      </svg>
-    </div>
+    <div id="status" class="status">輪到 X 下棋</div>
 
-    <div class="actions">
-      <button id="restartRoundBtn" class="btn btn-primary" type="button">重新一局</button>
-      <button id="resetScoreBtn" class="btn btn-secondary" type="button">重置記分</button>
-    </div>
-  </main>
+    <div id="grid" class="grid"></div>
+
+    <button id="resetBtn" class="reset-btn" type="button">重新開始</button>
+  </div>
 
   <script>
-    const WIN_PATTERNS = [
-      { combo: [0, 1, 2], coords: [35, 50, 265, 50] },
-      { combo: [3, 4, 5], coords: [35, 150, 265, 150] },
-      { combo: [6, 7, 8], coords: [35, 250, 265, 250] },
-      { combo: [0, 3, 6], coords: [50, 35, 50, 265] },
-      { combo: [1, 4, 7], coords: [150, 35, 150, 265] },
-      { combo: [2, 5, 8], coords: [250, 35, 250, 265] },
-      { combo: [0, 4, 8], coords: [42, 42, 258, 258] },
-      { combo: [2, 4, 6], coords: [258, 42, 42, 258] }
+    const WINS = [
+      [0, 1, 2], [3, 4, 5], [6, 7, 8],
+      [0, 3, 6], [1, 4, 7], [2, 5, 8],
+      [0, 4, 8], [2, 4, 6]
     ];
 
-    const state = {
-      board: Array(9).fill(null),
-      currentPlayer: 'X',
-      mode: 'ai', // 'ai' | 'pvp'
-      difficulty: 'normal',// 'normal' | 'hard'
-      gameOver: false,
-      isAiThinking: false,
-      soundEnabled: true,
-      scores: { X: 0, draw: 0, O: 0 }
-    };
+    let board = Array(9).fill(null);
+    let turn = 'X';
+    let vsAi = true;
+    let ended = false;
 
-    let audioCtx = null;
-    let aiTimer = null;
+    const gridEl = document.getElementById('grid');
+    const statusEl = document.getElementById('status');
+    const aiBtn = document.getElementById('aiBtn');
+    const pvpBtn = document.getElementById('pvpBtn');
+    const resetBtn = document.getElementById('resetBtn');
 
-    const boardEl = document.getElementById('board');
-    const statusBannerEl = document.getElementById('statusBanner');
-    const winLineEl = document.getElementById('winLine');
-    const soundToggleBtn = document.getElementById('soundToggle');
-    const difficultyGroupEl = document.getElementById('difficultyGroup');
-    const xCardEl = document.getElementById('xCard');
-    const oCardEl = document.getElementById('oCard');
-    const xLabelEl = document.getElementById('xLabel');
-    const oLabelEl = document.getElementById('oLabel');
-    const xScoreEl = document.getElementById('xScore');
-    const drawScoreEl = document.getElementById('drawScore');
-    const oScoreEl = document.getElementById('oScore');
-    const restartRoundBtn = document.getElementById('restartRoundBtn');
-    const resetScoreBtn = document.getElementById('resetScoreBtn');
-
-    function playTone(type) {
-      if (!state.soundEnabled) return;
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextClass) return;
-
-      if (!audioCtx) {
-        audioCtx = new AudioContextClass();
+    function checkResult(b) {
+      for (const [a, c, d] of WINS) {
+        if (b[a] && b[a] === b[c] && b[a] === b[d]) return b[a];
       }
-      if (audioCtx.state === 'suspended') {
-        audioCtx.resume();
+      return b.every(Boolean) ? 'draw' : null;
+    }
+
+    function render() {
+      gridEl.innerHTML = '';
+      board.forEach((val, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cell' + (val ? ' ' + val.toLowerCase() : '');
+        btn.textContent = val || '';
+        btn.disabled = Boolean(val) || ended || (vsAi && turn === 'O');
+        btn.addEventListener('click', () => move(idx));
+        gridEl.appendChild(btn);
+      });
+    }
+
+    function aiMove() {
+      const empty = board.map((v, i) => (v === null ? i : null)).filter((v) => v !== null);
+      if (!empty.length || ended) return;
+
+      for (const i of empty) {
+        board[i] = 'O';
+        if (checkResult(board) === 'O') { board[i] = null; move(i); return; }
+        board[i] = null;
+      }
+      for (const i of empty) {
+        board[i] = 'X';
+        if (checkResult(board) === 'X') { board[i] = null; move(i); return; }
+        board[i] = null;
+      }
+      const pick = board[4] === null ? 4 : empty[Math.floor(Math.random() * empty.length)];
+      move(pick);
+    }
+
+    function move(idx) {
+      if (board[idx] || ended) return;
+      board[idx] = turn;
+      const res = checkResult(board);
+
+      if (res) {
+        ended = true;
+        render();
+        statusEl.textContent = res === 'draw' ? '平手！' : `${res} 獲勝！`;
+        return;
       }
 
-      const now = audioCtx.currentTime;
+      turn = turn === 'X' ? 'O' : 'X';
+      render();
+      statusEl.textContent = vsAi && turn === 'O' ? 'AI 思考中...' : `輪到 ${turn} 下棋`;
 
-      if (type === 'moveX' || type === 'moveO') {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sine';
-        const baseFreq = type === 'moveX' ? 520 : 410;
-        osc.frequency.setValueAtTime(baseFreq, now);
-        osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.25, now + 0.08);
-        gain.gain.setValueAtTime(0.12, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + 0.11);
-      } else if (type === 'win') {
-        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = 'triangle';
-          const start = now + idx * 0.08;
-          osc.frequency.setValueAtTime(freq, start);
-          gain.gain.setValueAtTime(0.13, start);
-          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.22);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(start);
-          osc.stop(start + 0.23);
-        });
-      } else if (type === 'draw') {
-        [392, 349.23].forEach((freq, idx) => {
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.type = 'sine';
-          const start = now + idx * 0.11;
-          osc.frequency.setValueAtTime(freq, start);
-          gain.gain.setValueAtTime(0.1, start);
-          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.16);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          osc.start(start);
-          osc.stop(start + 0.17);
-        });
+      if (vsAi && turn === 'O') {
+        setTimeout(aiMove, 250);
       }
     }
 
+    function reset() {
+      board = Array(9).fill(null);
+      turn = 'X';
+      ended = false;
+      statusEl.textContent = '輪到 X 下棋';
+      render();
+    }
+
+    aiBtn.addEventListener('click', () => {
+      vsAi = true;
+      aiBtn.classList.add('active');
+      pvpBtn.classList.remove('active');
+      reset();
+    });
+
+    pvpBtn.addEventListener('click', () => {
+      vsAi = false;
+      pvpBtn.classList.add('active');
+      aiBtn.classList.remove('active');
+      reset();
+    });
+
+    resetBtn.addEventListener('click', reset);
+
+    render();
+  </script>
+</body>
+</html>
 
