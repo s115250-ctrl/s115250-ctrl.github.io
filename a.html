@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>九宮格井字遊戲・霓虹穩定版</title>
+  <title>九宮格井字遊戲・閃電 1 秒制</title>
   <style>
     :root {
       --bg-1: #090d16;
-      --panel: rgba(17, 24, 39, 0.86);
+      --panel: rgba(17, 24, 39, 0.88);
       --border: rgba(148, 163, 184, 0.22);
       --text: #f8fafc;
       --muted: #94a3b8;
@@ -17,6 +17,8 @@
       --o-glow: rgba(251, 113, 133, 0.45);
       --win-color: #34d399;
       --win-glow: rgba(52, 211, 153, 0.6);
+      --warn-color: #f59e0b;
+      --danger-color: #ef4444;
     }
 
     * {
@@ -68,11 +70,11 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .title {
-      font-size: 1.4rem;
+      font-size: 1.35rem;
       font-weight: 800;
       background: linear-gradient(90deg, var(--x-color), #c084fc, var(--o-color));
       -webkit-background-clip: text;
@@ -89,19 +91,13 @@
       color: var(--text);
       font-size: 1.1rem;
       cursor: pointer;
-      transition: background-color 0.2s ease, border-color 0.2s ease;
-    }
-
-    .sound-btn:hover {
-      background: rgba(51, 65, 85, 0.9);
-      border-color: rgba(248, 250, 252, 0.35);
     }
 
     .controls {
       display: flex;
       flex-direction: column;
       gap: 8px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .segmented {
@@ -114,9 +110,7 @@
       border: 1px solid var(--border);
     }
 
-    .segmented.hidden {
-      display: none;
-    }
+    .segmented.hidden { display: none; }
 
     .seg-btn {
       border: none;
@@ -126,54 +120,572 @@
       border-radius: 10px;
       font-weight: 700;
       cursor: pointer;
-      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
     .seg-btn.active {
       background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(192, 132, 252, 0.22));
       color: #fff;
-      box-shadow: 0 0 14px rgba(56, 189, 248, 0.16);
     }
 
     .scoreboard {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .score-card {
       background: rgba(15, 23, 42, 0.72);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 9px 6px;
+      padding: 8px 6px;
       text-align: center;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
     .score-card.active-x {
       border-color: var(--x-color);
-      box-shadow: 0 0 16px rgba(56, 189, 248, 0.22);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.2);
     }
 
     .score-card.active-o {
       border-color: var(--o-color);
-      box-shadow: 0 0 16px rgba(251, 113, 133, 0.22);
+      box-shadow: 0 0 14px rgba(251, 113, 133, 0.2);
     }
 
     .score-label {
-      font-size: 0.76rem;
+      font-size: 0.75rem;
       color: var(--muted);
       font-weight: 700;
     }
 
     .score-val {
-      font-size: 1.25rem;
+      font-size: 1.2rem;
       font-weight: 800;
       margin-top: 2px;
     }
 
+    .timer-box {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+    }
+
+    .timer-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.84rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .timer-readout {
+      font-variant-numeric: tabular-nums;
+      color: #e2e8f0;
+    }
+
+    .timer-readout.urgent { color: var(--danger-color); }
+    .timer-readout.free { color: #6ee7b7; }
+
+    .timer-track {
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(51, 65, 85, 0.75);
+      overflow: hidden;
+    }
+
+    .timer-bar {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #34d399, #38bdf8);
+      transition: width 0.05s linear, background-color 0.15s ease;
+    }
+
+    .timer-bar.warn { background: var(--warn-color); }
+    .timer-bar.danger { background: var(--danger-color); }
+    .timer-bar.free { background: linear-gradient(90deg, #34d399, #6ee7b7); }
+
     .status {
       text-align: center;
-      padding: 10px 12px;
-      border-radius: 
+      padding: 9px 12px;
+      border-radius: 13px;
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid var(--border);
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+
+    .status.win {
+      border-color: var(--win-color);
+      color: #6ee7b7;
+    }
+
+    .status.timeout {
+      border-color: var(--danger-color);
+      color: #fca5a5;
+    }
+
+    .board-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      margin-bottom: 16px;
+    }
+
+    .board {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 11px;
+    }
+
+    .cell {
+      position: relative;
+      overflow: hidden;
+      border-radius: 20px;
+      border: 1.5px solid var(--border);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text);
+      font-size: clamp(2.3rem, 8.5vw, 3.3rem);
+      font-weight: 900;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .cell:hover:not(:disabled) {
+      border-color: rgba(248, 250, 252, 0.42);
+      background: rgba(30, 41, 59, 0.9);
+    }
+
+    .cell:disabled { cursor: default; }
+
+    .cell.x {
+      color: var(--x-color);
+      border-color: rgba(56, 189, 248, 0.65);
+      text-shadow: 0 0 16px var(--x-glow);
+      box-shadow: inset 0 0 20px rgba(56, 189, 248, 0.14);
+      animation: piecePop 0.2s ease-out;
+    }
+
+    .cell.o {
+      color: var(--o-color);
+      border-color: rgba(251, 113, 133, 0.65);
+      text-shadow: 0 0 16px var(--o-glow);
+      box-shadow: inset 0 0 20px rgba(251, 113, 133, 0.14);
+      animation: piecePop 0.2s ease-out;
+    }
+
+    .cell.win {
+      border-color: var(--win-color) !important;
+      box-shadow: 0 0 22px var(--win-glow), inset 0 0 18px rgba(52, 211, 153, 0.24) !important;
+    }
+
+    .ripple {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%) scale(0.25);
+      pointer-events: none;
+      animation: rippleOut 0.5s ease-out forwards;
+    }
+
+    .ripple.x { border: 2px solid var(--x-color); }
+    .ripple.o { border: 2px solid var(--o-color); }
+
+    @keyframes rippleOut {
+      to { transform: translate(-50%, -50%) scale(4.2); opacity: 0; }
+    }
+
+    @keyframes piecePop {
+      0% { transform: scale(0.75); opacity: 0.2; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .win-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .win-line {
+      stroke: var(--win-color);
+      stroke-width: 8;
+      stroke-linecap: round;
+      stroke-dasharray: 440;
+      stroke-dashoffset: 440;
+      opacity: 0;
+      filter: drop-shadow(0 0 8px var(--win-glow));
+    }
+
+    .win-line.show {
+      opacity: 1;
+      animation: drawLaser 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes drawLaser {
+      to { stroke-dashoffset: 0; }
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 10px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 14px;
+      padding: 12px;
+      font-weight: 800;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      color: #061021;
+    }
+
+    .btn-secondary {
+      background: rgba(30, 41, 59, 0.9);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bgParticles"></canvas>
+  <canvas id="fxCanvas"></canvas>
+
+  <main class="app">
+    <div class="header">
+      <h1 class="title">九宮格・閃電 1 秒制</h1>
+      <button id="soundBtn" class="sound-btn" type="button" title="音效開關">🔊</button>
+    </div>
+
+    <div class="controls">
+      <div class="segmented">
+        <button class="seg-btn active" data-mode="ai" type="button">單人對 AI</button>
+        <button class="seg-btn" data-mode="pvp" type="button">雙人對戰</button>
+      </div>
+      <div id="diffBar" class="segmented">
+        <button class="seg-btn active" data-diff="normal" type="button">普通</button>
+        <button class="seg-btn" data-diff="hard" type="button">困難</button>
+      </div>
+    </div>
+
+    <div class="scoreboard">
+      <div id="xCard" class="score-card active-x">
+        <div id="xLabel" class="score-label">玩家 (X)</div>
+        <div id="xScore" class="score-val">0</div>
+      </div>
+      <div class="score-card">
+        <div class="score-label">平手</div>
+        <div id="drawScore" class="score-val">0</div>
+      </div>
+      <div id="oCard" class="score-card">
+        <div id="oLabel" class="score-label">AI (O)</div>
+        <div id="oScore" class="score-val">0</div>
+      </div>
+    </div>
+
+    <div class="timer-box">
+      <div class="timer-meta">
+        <span id="timerLabel">倒數計時</span>
+        <span id="timerReadout" class="timer-readout free">∞ 首手不限時</span>
+      </div>
+      <div class="timer-track">
+        <div id="timerBar" class="timer-bar free"></div>
+      </div>
+    </div>
+
+    <div id="status" class="status">輪到玩家 (X)（首手不限時）</div>
+
+    <div class="board-wrap">
+      <div id="board" class="board"></div>
+      <svg class="win-svg" viewBox="0 0 300 300">
+        <line id="winLine" class="win-line" x1="0" y1="0" x2="0" y2="0" />
+      </svg>
+    </div>
+
+    <div class="actions">
+      <button id="restartBtn" class="btn btn-primary" type="button">重新一局</button>
+      <button id="resetScoreBtn" class="btn btn-secondary" type="button">重置記分</button>
+    </div>
+  </main>
+
+  <script>
+    const TURN_LIMIT_MS = 1000;
+    const WINS = [
+      { combo: [0,1,2], coords: [30,50,270,50] },
+      { combo: [3,4,5], coords: [30,150,270,150] },
+      { combo: [6,7,8], coords: [30,250,270,250] },
+      { combo: [0,3,6], coords: [50,30,50,270] },
+      { combo: [1,4,7], coords: [150,30,150,270] },
+      { combo: [2,5,8], coords: [250,30,250,270] },
+      { combo: [0,4,8], coords: [38,38,262,262] },
+      { combo: [2,4,6], coords: [262,38,38,262] }
+    ];
+
+    let board = Array(9).fill(null);
+    let turn = 'X';
+    let moveCount = 0;
+    let mode = 'ai';
+    let diff = 'normal';
+    let ended = false;
+    let aiThinking = false;
+    let soundOn = true;
+    let scores = { X: 0, draw: 0, O: 0 };
+    let audioCtx = null;
+    let aiTimer = null;
+    let turnRaf = null;
+    let turnDeadline = 0;
+
+    const boardEl = document.getElementById('board');
+    const statusEl = document.getElementById('status');
+    const winLineEl = document.getElementById('winLine');
+    const diffBarEl = document.getElementById('diffBar');
+    const soundBtn = document.getElementById('soundBtn');
+    const xCard = document.getElementById('xCard');
+    const oCard = document.getElementById('oCard');
+    const xLabel = document.getElementById('xLabel');
+    const oLabel = document.getElementById('oLabel');
+    const xScoreEl = document.getElementById('xScore');
+    const drawScoreEl = document.getElementById('drawScore');
+    const oScoreEl = document.getElementById('oScore');
+    const timerLabel = document.getElementById('timerLabel');
+    const timerReadout = document.getElementById('timerReadout');
+    const timerBar = document.getElementById('timerBar');
+
+    const bgCanvas = document.getElementById('bgParticles');
+    const bgCtx = bgCanvas.getContext('2d');
+    const fxCanvas = document.getElementById('fxCanvas');
+    const fxCtx = fxCanvas.getContext('2d');
+    let stars = [];
+    let confetti = [];
+    let fxRunning = false;
+
+    function resizeCanvases() {
+      bgCanvas.width = fxCanvas.width = window.innerWidth;
+      bgCanvas.height = fxCanvas.height = window.innerHeight;
+    }
+
+    function initStars() {
+      stars = Array.from({ length: 36 }, () => ({
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        r: Math.random() * 1.8 + 0.5,
+        vx: (Math.random() - 0.5) * 0.2,
+        vy: (Math.random() - 0.5) * 0.2,
+        a: Math.random() * 0.4 + 0.12
+      }));
+    }
+
+    function drawStars() {
+      bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+      for (const s of stars) {
+        s.x = (s.x + s.vx + bgCanvas.width) % bgCanvas.width;
+        s.y = (s.y + s.vy + bgCanvas.height) % bgCanvas.height;
+        bgCtx.beginPath();
+        bgCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        bgCtx.fillStyle = `rgba(186, 230, 253, ${s.a})`;
+        bgCtx.fill();
+      }
+      requestAnimationFrame(drawStars);
+    }
+
+    function spawnConfetti() {
+      const colors = ['#38bdf8', '#fb7185', '#34d399', '#c084fc', '#fbbf24'];
+      const cx = window.innerWidth / 2;
+      const cy = window.innerHeight / 2;
+      for (let i = 0; i < 70; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 7 + 2.5;
+        confetti.push({
+          x: cx, y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 2.5,
+          w: Math.random() * 8 + 4,
+          h: Math.random() * 4 + 3,
+          rot: Math.random() * Math.PI * 2,
+          vr: (Math.random() - 0.5) * 0.18,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          life: 1
+        });
+      }
+      if (!fxRunning) {
+        fxRunning = true;
+        tickConfetti();
+      }
+    }
+
+    function tickConfetti() {
+      fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+      confetti.forEach((p) => {
+        p.x += p.vx; p.y += p.vy; p.vy += 0.2; p.vx *= 0.99; p.rot += p.vr; p.life -= 0.014;
+        fxCtx.save();
+        fxCtx.globalAlpha = Math.max(p.life, 0);
+        fxCtx.translate(p.x, p.y);
+        fxCtx.rotate(p.rot);
+        fxCtx.fillStyle = p.color;
+        fxCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        fxCtx.restore();
+      });
+      confetti = confetti.filter((p) => p.life > 0 && p.y < fxCanvas.height + 40);
+      if (confetti.length) requestAnimationFrame(tickConfetti);
+      else fxRunning = false;
+    }
+
+    function playTone(type) {
+      if (!soundOn) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const t = audioCtx.currentTime;
+
+      if (type === 'move') {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(turn === 'X' ? 560 : 440, t);
+        osc.frequency.exponentialRampToValueAtTime(820, t + 0.09);
+        g.gain.setValueAtTime(0.1, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.11);
+        osc.connect(g).connect(audioCtx.destination);
+        osc.start(t); osc.stop(t + 0.12);
+      } else if (type === 'win') {
+        [523, 659, 784, 1046].forEach((f, i) => {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, t + i * 0.07);
+          g.gain.setValueAtTime(0.11, t + i * 0.07);
+          g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.07 + 0.24);
+          osc.connect(g).connect(audioCtx.destination);
+          osc.start(t + i * 0.07); osc.stop(t + i * 0.07 + 0.25);
+        });
+      } else if (type === 'timeout') {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, t);
+        osc.frequency.linearRampToValueAtTime(110, t + 0.28);
+        g.gain.setValueAtTime(0.12, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+        osc.connect(g).connect(audioCtx.destination);
+        osc.start(t); osc.stop(t + 0.31);
+      }
+    }
+
+    function stopTurnTimer() {
+      if (turnRaf) {
+        cancelAnimationFrame(turnRaf);
+        turnRaf = null;
+      }
+    }
+
+    function isFirstMoveFree() {
+      return moveCount === 0;
+    }
+
+    function setFreeTimerUI(labelText = '首手不限時') {
+      timerLabel.textContent = '本回合限制';
+      timerReadout.textContent = `∞ ${labelText}`;
+      timerReadout.className = 'timer-readout free';
+      timerBar.className = 'timer-bar free';
+      timerBar.style.width = '100%';
+    }
+
+    function handleTimeout(loser) {
+      if (ended) return;
+      stopTurnTimer();
+      clearTimeout(aiTimer);
+      ended = true;
+      aiThinking = false;
+      const winner = loser === 'X' ? 'O' : 'X';
+      scores[winner]++;
+      render();
+      timerLabel.textContent = '逾時判負';
+      timerReadout.textContent = '0.00s';
+      timerReadout.className = 'timer-readout urgent';
+      timerBar.className = 'timer-bar danger';
+      timerBar.style.width = '0%';
+      statusEl.className = 'status timeout';
+      const loserName = loser === 'X' ? xLabel.textContent : oLabel.textContent;
+      const winnerName = winner === 'X' ? xLabel.textContent : oLabel.textContent;
+      statusEl.textContent = `${loserName} 逾時判輸！${winnerName} 獲勝`;
+      playTone('timeout');
+    }
+
+    function startTurnTimer() {
+      stopTurnTimer();
+      if (ended || (mode === 'ai' && turn === 'O')) {
+        setFreeTimerUI(mode === 'ai' && turn === 'O' ? 'AI 回合' : '已結束');
+        return;
+      }
+      if (isFirstMoveFree()) {
+        setFreeTimerUI('首手不限時');
+        return;
+      }
+
+      const activePlayer = turn;
+      turnDeadline = performance.now() + TURN_LIMIT_MS;
+      timerLabel.textContent = `${activePlayer === 'X' ? xLabel.textContent : oLabel.textContent} 倒數`;
+
+      const tick = (now) => {
+        if (ended || turn !== activePlayer) return;
+        const left = Math.max(0, turnDeadline - now);
+        const ratio = left / TURN_LIMIT_MS;
+        timerReadout.textContent = `${(left / 1000).toFixed(2)}s`;
+        timerBar.style.width = `${ratio * 100}%`;
+
+        if (ratio <= 0.35) {
+          timerReadout.className = 'timer-readout urgent';
+          timerBar.className = 'timer-bar danger';
+        } else if (ratio <= 0.65) {
+          timerReadout.className = 'timer-readout';
+          timerBar.className = 'timer-bar warn';
+        } else {
+          timerReadout.className = 'timer-readout';
+          timerBar.className = 'timer-bar';
+        }
+
+        if (left <= 0) {
+          handleTimeout(activePlayer);
+          return;
+        }
+        turnRaf = requestAnimationFrame(tick);
+      };
+
+      turnRaf = requestAnimationFrame(tick);
+    }
+
+    function checkWin(b) {
+      for (const w of WINS) {
+        const [a, c, d] = w.combo;
+        if (b[a] && b[a] === b[c] && b[a] === b[d]) return { winner: b[a], ...w };
+      }
+      if (b.every(Boolean)) return { winner: 'draw' };
+      return null;
+    }
+
+    function triggerRipple(cell, player) {
+      const r = document.createElement('span');
+      r.className = `ripple ${player.toLowerCase()}`;
+      r.style.left = '50%';
+      r.style.top = '50%';
+      cell.appendChild(r);
+      setTimeout(() => r.remove(), 550);
+
