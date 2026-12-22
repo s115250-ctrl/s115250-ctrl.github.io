@@ -3,233 +3,446 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>九宮格井字遊戲</title>
+  <title>九宮格井字遊戲・特效版</title>
   <style>
-    body {
+    :root {
+      --bg-1: #090d16;
+      --bg-2: #111827;
+      --panel: rgba(17, 24, 39, 0.82);
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --x-color: #38bdf8;
+      --x-glow: rgba(56, 189, 248, 0.55);
+      --o-color: #fb7185;
+      --o-glow: rgba(251, 113, 133, 0.55);
+      --win-color: #34d399;
+      --win-glow: rgba(52, 211, 153, 0.75);
+    }
+
+    * {
+      box-sizing: border-box;
       margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
       min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+      background: radial-gradient(circle at 20% 15%, #1e293b 0%, var(--bg-1) 55%, #05070d 100%);
+      color: var(--text);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
-      background: #f1f5f9;
-      color: #0f172a;
-    }
-
-    .box {
-      width: 340px;
-      background: #ffffff;
-      border-radius: 20px;
       padding: 20px;
-      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
+      overflow-x: hidden;
+      position: relative;
     }
 
-    h1 {
-      margin: 0 0 12px;
-      font-size: 1.35rem;
-      text-align: center;
+    #bgParticles {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
     }
 
-    .top-bar {
+    .app {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 440px;
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      padding: 24px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .app.shake {
+      animation: appShake 0.36s ease;
+    }
+
+    @keyframes appShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px) rotate(-0.4deg); }
+      40% { transform: translateX(6px) rotate(0.4deg); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    .header {
       display: flex;
-      gap: 8px;
-      margin-bottom: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
     }
 
-    .top-bar button {
-      flex: 1;
-      padding: 8px;
-      border: 1px solid #cbd5e1;
+    .title {
+      font-size: 1.4rem;
+      font-weight: 800;
+      background: linear-gradient(90deg, var(--x-color), #c084fc, var(--o-color));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .sound-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(30, 41, 59, 0.8);
+      color: var(--text);
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+
+    .sound-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 16px rgba(148, 163, 184, 0.25);
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 14px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+    }
+
+    .segmented.hidden {
+      display: none;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 8px 10px;
       border-radius: 10px;
-      background: #f8fafc;
       font-weight: 700;
       cursor: pointer;
+      transition: all 0.2s ease;
     }
 
-    .top-bar button.active {
-      background: #0f172a;
-      color: #ffffff;
-      border-color: #0f172a;
+    .seg-btn.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(192, 132, 252, 0.22));
+      color: #fff;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.18);
+    }
+
+    .scoreboard {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .score-card {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 9px 6px;
+      text-align: center;
+      transition: all 0.22s ease;
+    }
+
+    .score-card.active-x {
+      border-color: var(--x-color);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.28);
+    }
+
+    .score-card.active-o {
+      border-color: var(--o-color);
+      box-shadow: 0 0 18px rgba(251, 113, 133, 0.28);
+    }
+
+    .score-label {
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .score-val {
+      font-size: 1.25rem;
+      font-weight: 800;
+      margin-top: 2px;
     }
 
     .status {
       text-align: center;
+      padding: 10px 12px;
+      border-radius: 13px;
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid var(--border);
       font-weight: 700;
-      padding: 8px;
-      border-radius: 10px;
-      background: #e2e8f0;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
+      transition: all 0.25s ease;
     }
 
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
+    .status.win {
+      border-color: var(--win-color);
+      color: #6ee7b7;
+      box-shadow: 0 0 24px rgba(52, 211, 153, 0.25);
+    }
+
+    .board-wrap {
+      position: relative;
       width: 100%;
       aspect-ratio: 1 / 1;
-      margin-bottom: 14px;
+      margin-bottom: 18px;
+    }
+
+    .board {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 11px;
     }
 
     .cell {
-      width: 100%;
-      height: 100%;
-      font-size: 2.4rem;
-      font-weight: 800;
-      border: 2px solid #cbd5e1;
-      border-radius: 14px;
-      background: #ffffff;
+      position: relative;
+      overflow: hidden;
+      border-radius: 20px;
+      border: 1.5px solid var(--border);
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text);
+      font-size: clamp(2.3rem, 8.5vw, 3.3rem);
+      font-weight: 900;
       cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      display: grid;
+      place-items: center;
+      transition: transform 0.16s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
     .cell:hover:not(:disabled) {
-      background: #f8fafc;
+      transform: translateY(-3px) scale(1.02);
+      border-color: rgba(248, 250, 252, 0.45);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .cell:disabled {
+      cursor: default;
     }
 
     .cell.x {
-      color: #2563eb;
-      background: #eff6ff;
+      color: var(--x-color);
+      border-color: rgba(56, 189, 248, 0.65);
+      text-shadow: 0 0 18px var(--x-glow);
+      box-shadow: inset 0 0 22px rgba(56, 189, 248, 0.16), 0 0 16px rgba(56, 189, 248, 0.16);
+      animation: piecePop 0.28s cubic-bezier(0.2, 1.4, 0.4, 1);
     }
 
     .cell.o {
-      color: #e11d48;
-      background: #fff1f2;
+      color: var(--o-color);
+      border-color: rgba(251, 113, 133, 0.65);
+      text-shadow: 0 0 18px var(--o-glow);
+      box-shadow: inset 0 0 22px rgba(251, 113, 133, 0.16), 0 0 16px rgba(251, 113, 133, 0.16);
+      animation: piecePop 0.28s cubic-bezier(0.2, 1.4, 0.4, 1);
     }
 
-    .reset-btn {
+    .ripple {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%) scale(0.2);
+      pointer-events: none;
+      animation: rippleOut 0.55s ease-out forwards;
+    }
+
+    .ripple.x { border: 3px solid var(--x-color); box-shadow: 0 0 14px var(--x-glow); }
+    .ripple.o { border: 3px solid var(--o-color); box-shadow: 0 0 14px var(--o-glow); }
+
+    @keyframes rippleOut {
+      to {
+        transform: translate(-50%, -50%) scale(5.2);
+        opacity: 0;
+      }
+    }
+
+    @keyframes piecePop {
+      0% { transform: scale(0.35) rotate(-14deg); opacity: 0; }
+      70% { transform: scale(1.12) rotate(3deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .cell.win {
+      border-color: var(--win-color) !important;
+      box-shadow: 0 0 26px var(--win-glow), inset 0 0 22px rgba(52, 211, 153, 0.28) !important;
+      animation: winPulse 0.8s ease-in-out infinite alternate;
+    }
+
+    @keyframes winPulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.05); }
+    }
+
+    .win-svg {
+      position: absolute;
+      inset: 0;
       width: 100%;
-      padding: 11px;
+      height: 100%;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .win-line {
+      stroke: var(--win-color);
+      stroke-width: 9;
+      stroke-linecap: round;
+      stroke-dasharray: 440;
+      stroke-dashoffset: 440;
+      opacity: 0;
+      filter: drop-shadow(0 0 10px var(--win-glow));
+    }
+
+    .win-line.show {
+      opacity: 1;
+      animation: drawLaser 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes drawLaser {
+      to { stroke-dashoffset: 0; }
+    }
+
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 10px;
+    }
+
+    .btn {
       border: none;
-      border-radius: 12px;
-      background: #0f172a;
-      color: #ffffff;
-      font-size: 1rem;
-      font-weight: 700;
+      border-radius: 14px;
+      padding: 12px;
+      font-weight: 800;
+      font-size: 0.95rem;
       cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: scale(0.97); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      color: #061021;
+      box-shadow: 0 10px 24px rgba(56, 189, 248, 0.3);
+    }
+
+    .btn-secondary {
+      background: rgba(30, 41, 59, 0.9);
+      color: var(--text);
+      border: 1px solid var(--border);
     }
   </style>
 </head>
 <body>
-  <div class="box">
-    <h1>九宮格井字遊戲</h1>
+  <canvas id="bgParticles"></canvas>
+  <canvas id="fxCanvas"></canvas>
 
-    <div class="top-bar">
-      <button id="aiBtn" class="active" type="button">單人對 AI</button>
-      <button id="pvpBtn" type="button">雙人對戰</button>
+  <main id="app" class="app">
+    <div class="header">
+      <h1 class="title">九宮格・霓虹特效版</h1>
+      <button id="soundBtn" class="sound-btn" type="button" title="音效開關">🔊</button>
     </div>
 
-    <div id="status" class="status">輪到 X 下棋</div>
+    <div class="controls">
+      <div class="segmented">
+        <button class="seg-btn active" data-mode="ai" type="button">單人對 AI</button>
+        <button class="seg-btn" data-mode="pvp" type="button">雙人對戰</button>
+      </div>
+      <div id="diffBar" class="segmented">
+        <button class="seg-btn active" data-diff="normal" type="button">普通</button>
+        <button class="seg-btn" data-diff="hard" type="button">困難</button>
+      </div>
+    </div>
 
-    <div id="grid" class="grid"></div>
+    <div class="scoreboard">
+      <div id="xCard" class="score-card active-x">
+        <div id="xLabel" class="score-label">玩家 (X)</div>
+        <div id="xScore" class="score-val">0</div>
+      </div>
+      <div class="score-card">
+        <div class="score-label">平手</div>
+        <div id="drawScore" class="score-val">0</div>
+      </div>
+      <div id="oCard" class="score-card">
+        <div id="oLabel" class="score-label">AI (O)</div>
+        <div id="oScore" class="score-val">0</div>
+      </div>
+    </div>
 
-    <button id="resetBtn" class="reset-btn" type="button">重新開始</button>
-  </div>
+    <div id="status" class="status">輪到玩家 (X)</div>
+
+    <div class="board-wrap">
+      <div id="board" class="board"></div>
+      <svg class="win-svg" viewBox="0 0 300 300">
+        <line id="winLine" class="win-line" x1="0" y1="0" x2="0" y2="0" />
+      </svg>
+    </div>
+
+    <div class="actions">
+      <button id="restartBtn" class="btn btn-primary" type="button">重新一局</button>
+      <button id="resetScoreBtn" class="btn btn-secondary" type="button">重置記分</button>
+    </div>
+  </main>
 
   <script>
     const WINS = [
-      [0, 1, 2], [3, 4, 5], [6, 7, 8],
-      [0, 3, 6], [1, 4, 7], [2, 5, 8],
-      [0, 4, 8], [2, 4, 6]
+      { combo: [0,1,2], coords: [30,50,270,50] },
+      { combo: [3,4,5], coords: [30,150,270,150] },
+      { combo: [6,7,8], coords: [30,250,270,250] },
+      { combo: [0,3,6], coords: [50,30,50,270] },
+      { combo: [1,4,7], coords: [150,30,150,270] },
+      { combo: [2,5,8], coords: [250,30,250,270] },
+      { combo: [0,4,8], coords: [38,38,262,262] },
+      { combo: [2,4,6], coords: [262,38,38,262] }
     ];
 
     let board = Array(9).fill(null);
     let turn = 'X';
-    let vsAi = true;
+    let mode = 'ai';
+    let diff = 'normal';
     let ended = false;
+    let aiThinking = false;
+    let soundOn = true;
+    let scores = { X: 0, draw: 0, O: 0 };
+    let audioCtx = null;
+    let aiTimer = null;
 
-    const gridEl = document.getElementById('grid');
+    const appEl = document.getElementById('app');
+    const boardEl = document.getElementById('board');
     const statusEl = document.getElementById('status');
-    const aiBtn = document.getElementById('aiBtn');
-    const pvpBtn = document.getElementById('pvpBtn');
-    const resetBtn = document.getElementById('resetBtn');
-
-    function checkResult(b) {
-      for (const [a, c, d] of WINS) {
-        if (b[a] && b[a] === b[c] && b[a] === b[d]) return b[a];
-      }
-      return b.every(Boolean) ? 'draw' : null;
-    }
-
-    function render() {
-      gridEl.innerHTML = '';
-      board.forEach((val, idx) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'cell' + (val ? ' ' + val.toLowerCase() : '');
-        btn.textContent = val || '';
-        btn.disabled = Boolean(val) || ended || (vsAi && turn === 'O');
-        btn.addEventListener('click', () => move(idx));
-        gridEl.appendChild(btn);
-      });
-    }
-
-    function aiMove() {
-      const empty = board.map((v, i) => (v === null ? i : null)).filter((v) => v !== null);
-      if (!empty.length || ended) return;
-
-      for (const i of empty) {
-        board[i] = 'O';
-        if (checkResult(board) === 'O') { board[i] = null; move(i); return; }
-        board[i] = null;
-      }
-      for (const i of empty) {
-        board[i] = 'X';
-        if (checkResult(board) === 'X') { board[i] = null; move(i); return; }
-        board[i] = null;
-      }
-      const pick = board[4] === null ? 4 : empty[Math.floor(Math.random() * empty.length)];
-      move(pick);
-    }
-
-    function move(idx) {
-      if (board[idx] || ended) return;
-      board[idx] = turn;
-      const res = checkResult(board);
-
-      if (res) {
-        ended = true;
-        render();
-        statusEl.textContent = res === 'draw' ? '平手！' : `${res} 獲勝！`;
-        return;
-      }
-
-      turn = turn === 'X' ? 'O' : 'X';
-      render();
-      statusEl.textContent = vsAi && turn === 'O' ? 'AI 思考中...' : `輪到 ${turn} 下棋`;
-
-      if (vsAi && turn === 'O') {
-        setTimeout(aiMove, 250);
-      }
-    }
-
-    function reset() {
-      board = Array(9).fill(null);
-      turn = 'X';
-      ended = false;
-      statusEl.textContent = '輪到 X 下棋';
-      render();
-    }
-
-    aiBtn.addEventListener('click', () => {
-      vsAi = true;
-      aiBtn.classList.add('active');
-      pvpBtn.classList.remove('active');
-      reset();
-    });
-
-    pvpBtn.addEventListener('click', () => {
-      vsAi = false;
-      pvpBtn.classList.add('active');
-      aiBtn.classList.remove('active');
-      reset();
-    });
-
-    resetBtn.addEventListener('click', reset);
-
-    render();
-  </script>
-</body>
-</html>
-
+    const winLineEl = document.getElementById('winLine');
+    const diffBarEl = document.getElementById('diffBar');
+    const soundBtn = document.getElementById('soundBtn');
+    const xCard = document.getElementById('xCard');
+    const oCard = document.getElementById('oCard');
+    const xLabel
